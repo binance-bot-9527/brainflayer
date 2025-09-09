@@ -15,7 +15,11 @@
 #include <sys/time.h>
 #include <sys/wait.h>
 #include <sys/types.h>
+#ifdef __APPLE__
+#include <sys/sysctl.h>
+#else
 #include <sys/sysinfo.h>
+#endif
 
 #include "ripemd160_256.h"
 
@@ -521,9 +525,20 @@ int main(int argc, char **argv) {
     bail(1, "Invalid window size '%d' - must be >= 1 and <= 28\n", wopt);
   } else {
     // very rough sanity check of window size
+#ifdef __APPLE__
+    int mib[2];
+    size_t length;
+    uint64_t sysram;
+    
+    mib[0] = CTL_HW;
+    mib[1] = HW_MEMSIZE;
+    length = sizeof(sysram);
+    sysctl(mib, 2, &sysram, &length, NULL, 0);
+#else
     struct sysinfo info;
     sysinfo(&info);
     uint64_t sysram = info.mem_unit * info.totalram;
+#endif
     if (3584LLU*(1<<wopt) > sysram) {
       bail(1, "Not enough ram for requested window size '%d'\n", wopt);
     }
@@ -683,7 +698,9 @@ int main(int argc, char **argv) {
       bail(1, "failed to open '%s' for reading: %s\n", iopt, strerror(errno));
     }
     // increases readahead window, don't really care if it fails
+#ifndef __APPLE__
     posix_fadvise(fileno(ifile), 0, 0, POSIX_FADV_SEQUENTIAL);
+#endif
   }
 
   if (oopt && (ofile = fopen(oopt, (aopt ? "a" : "w"))) == NULL) {
@@ -857,7 +874,7 @@ int main(int argc, char **argv) {
         fprintf(stderr,
             "\033[0G\033[2K"
             " rate: %9.2f p/s"
-            " found: %5zu/%-10zu"
+            " found: %5llu/%-10llu"
             " elapsed: %8.3f s"
             "\033[0G",
             ilines_rate_avg,

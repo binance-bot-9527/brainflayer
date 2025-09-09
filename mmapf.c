@@ -13,6 +13,19 @@
 #include <sys/stat.h>
 #include <sys/mman.h>
 
+#ifdef __APPLE__
+#define open64 open
+#define MAP_POPULATE 0
+#define POSIX_FADV_NORMAL 0
+#define POSIX_FADV_RANDOM 1
+#define POSIX_FADV_SEQUENTIAL 2
+#define POSIX_FADV_WILLNEED 3
+#define POSIX_FADV_DONTNEED 4
+#define POSIX_FADV_NOREUSE 5
+#define posix_fadvise(fd, offset, len, advice) 0
+#define posix_fallocate(fd, offset, len) 0
+#endif
+
 #include "mmapf.h"
 
 static char *errstr[] = {

@@ -12,6 +12,11 @@
 #include <sys/stat.h>
 #include <sys/mman.h>
 
+#ifdef __APPLE__
+#define POSIX_FADV_WILLNEED 3
+#define posix_fadvise(fd, offset, len, advice) 0
+#endif
+
 #include "hex.h"
 #include "hash160.h"
 #include "hsearchf.h"
